@@ -1,18 +1,10 @@
-# .github/workflows/dev-checks.yml
-name: Dev Checks (Reusable)
+name: Dev Checks
 
 on:
   workflow_call:
     secrets:
-      DISCORD_WEBHOOK:
-        required: true
-        description: "Discord webhook URL para notificaciones"
-    inputs:
-      go-version:
-        description: "Versión de Go a usar"
+      DISCORD_WEBHOOK_DEV:
         required: false
-        type: string
-        default: '1.23'
 
 jobs:
   quick-checks:
@@ -25,7 +17,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v4
         with:
-          go-version: ${{ inputs.go-version }}
+          go-version: '1.23'
 
       - name: Build
         run: go build -v ./...
@@ -43,13 +35,19 @@ jobs:
     steps:
       - name: Send Discord notification
         env:
-          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
-        uses: Ilshidur/action-discord@master
-        with:
-          args: |
-            ${{ (needs.quick-checks.result == 'success' && '✅ **Build passed successfully!**') || '❌ **Build failed!**' }}
-            Repo: `${{ github.repository }}`
-            Branch: `${{ github.ref_name }}`
-            Commit: `${{ github.sha }}`
-            Author: `${{ github.actor }}`
-            [Ver detalles del build](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_DEV }}
+          RESULT: ${{ needs.quick-checks.result }}
+        run: |
+          if [ -z "$DISCORD_WEBHOOK" ]; then
+            echo "No Discord webhook defined, skipping notification."
+            exit 0
+          fi
+
+          if [ "$RESULT" = "success" ]; then
+            MESSAGE="✅ **Build passed successfully!**"
+          else
+            MESSAGE="❌ **Build failed!**"
+          fi
+
+          PAYLOAD=$(jq -n --arg content "$MESSAGE\nRepo: \`${GITHUB_REPOSITORY}\`\nBranch: \`${GITHUB_REF_NAME}\`\nCommit: \`${GITHUB_SHA}\`\nAuthor: \`${GITHUB_ACTOR}\`\n[Ver detalles del build](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})" '{content: $content}')
+          curl -H "Content-Type: application/json" -X POST -d "$PAYLOAD" "$DISCORD_WEBHOOK"
