@@ -97,7 +97,7 @@ jobs:
         uses: Ilshidur/action-discord@master
         with:
           args: |
-            ${{ (needs.deploy.result == 'success' && '✅ **Deploy completed successfully!** 🚀') || '❌ **Deploy failed!** 💥' }}
+            ${{ (needs.deploy.result == 'success' && '✅ **MERGE COMPLETADO!** 🚀') || '❌ **MERGE FALLIDO!** 💥' }}
             Repo: `${{ github.repository }}`
             Branch: `${{ github.ref_name }}`
             Commit: `${{ github.sha }}`
