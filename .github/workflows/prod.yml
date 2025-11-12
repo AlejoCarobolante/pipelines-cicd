@@ -9,13 +9,17 @@ on:
         required: true
       DISCORD_WEBHOOK_PROD:
         required: false
+    inputs:
+      IMAGE_NAME:
+        description: "Nombre del repositorio Docker (por ejemplo: myapp-backend)"
+        required: false
+        type: string
+        default: cicd-pipelines-con-gh-actions
 
 jobs:
-
   build:
     name: Build, Test & Lint
     runs-on: ubuntu-latest
-
     steps:
       - uses: actions/checkout@v4
 
@@ -44,7 +48,7 @@ jobs:
         uses: golangci/golangci-lint-action@v6
         with:
           version: latest
-      
+
       - name: Run Go Vulnerability Check
         run: |
           go install golang.org/x/vuln/cmd/govulncheck@latest
@@ -70,13 +74,13 @@ jobs:
           file: ./Dockerfile
           push: true
           tags: |
-            ${{ secrets.DOCKER_USERNAME }}/cicd-pipelines-con-gh-actions:latest
-            ${{ secrets.DOCKER_USERNAME }}/cicd-pipelines-con-gh-actions:${{ github.sha }}
+            ${{ secrets.DOCKER_USERNAME }}/${{ inputs.IMAGE_NAME }}:latest
+            ${{ secrets.DOCKER_USERNAME }}/${{ inputs.IMAGE_NAME }}:${{ github.sha }}
 
       - name: Scan Docker image for vulnerabilities
         uses: aquasecurity/trivy-action@master
         with:
-          image-ref: ${{ secrets.DOCKER_USERNAME }}/cicd-pipelines-con-gh-actions:latest
+          image-ref: ${{ secrets.DOCKER_USERNAME }}/${{ inputs.IMAGE_NAME }}:latest
           format: table
           ignore-unfixed: true
           vuln-type: os,library
@@ -104,5 +108,5 @@ jobs:
             MESSAGE="❌ **Main pipeline failed!**"
           fi
 
-          PAYLOAD=$(jq -n --arg content "$MESSAGE\nRepo: \`${GITHUB_REPOSITORY}\`\nBranch: \`${GITHUB_REF_NAME}\`\nCommit: \`${GITHUB_SHA}\`\nAuthor: \`${GITHUB_ACTOR}\`\n[Ver detalles del pipeline](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})" '{content: $content}')
+          PAYLOAD=$(jq -n --arg content "$MESSAGE\nRepo: \`${GITHUB_REPOSITORY}\`\nImage: \`${{ secrets.DOCKER_USERNAME }}/${{ inputs.IMAGE_NAME }}\`\nBranch: \`${GITHUB_REF_NAME}\`\nCommit: \`${GITHUB_SHA}\`\nAuthor: \`${GITHUB_ACTOR}\`\n[Ver detalles del pipeline](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})" '{content: $content}')
           curl -H "Content-Type: application/json" -X POST -d "$PAYLOAD" "$DISCORD_WEBHOOK"
