@@ -40,7 +40,6 @@ Estos workflows están configurados para manejar tareas críticas del ecosistema
 | **Go (Golang)** | Lenguaje objetivo (versiones 1.20+) |
 | **GolangCI-Lint** | Linter runner para Go |
 | **Docker** | Empaquetado de la aplicación |
-| **Makefile** | (Opcional) Automatización de tareas locales |
 
 ---
 
