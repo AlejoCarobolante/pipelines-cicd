@@ -50,10 +50,8 @@ Estos workflows están configurados para manejar tareas críticas del ecosistema
 pipelines-cicd/
 ├── .github/
 │   └── workflows/
-│       ├── go-ci.yml           # Tests, Linting y Build básico
-│       ├── release.yml         # Creación de Releases y Binarios
-│       └── docker-publish.yml  # Build & Push de imagen Docker
-├── scripts/                    # Scripts auxiliares de bash
+│       ├── dev-checks.yml           # Test, Linting y Notificación a Discord para Branches "Feature/*", "Fix/*".
+│       ├── prod.yml         # Test, Linting, Dockerización y Notificación a Discord para Branches "Main", "Prod".
 └── README.md                   # Documentación
 ```
 
@@ -67,32 +65,26 @@ Para utilizar estos pipelines en tu propio repositorio de Go:
 
 Copia los archivos `.yml` de la carpeta `.github/workflows/` de este repositorio y pégalos en la misma ruta de tu proyecto.
 
-### Opción 2: Configuración Básica
+### Opción 2: Llamada al repositorio con las Pipelines
 
-Asegúrate de que tu proyecto tenga un `go.mod` válido. Un ejemplo típico de configuración para `go-ci.yml`:
+Crea archivos `.yml` de la carpeta `.github/workflows/` en la misma ruta de tu proyecto, y llama a las pipelines de la siguiente manera:
+
 
 ```yaml
-name: Go CI
+name: Call Dev Checks Pipeline
 
 on:
   push:
-    branches: [ "main" ]
-  pull_request:
-    branches: [ "main" ]
+    branches-ignore:
+      - main
+      - develop
+      - master
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-    - uses: actions/checkout@v4
-    - name: Set up Go
-      uses: actions/setup-go@v4
-      with:
-        go-version: '1.21'
-    - name: Build
-      run: go build -v ./...
-    - name: Test
-      run: go test -v ./...
+  pipeline-que-deseas-llamar:
+    uses: AlejoCarobolante/pipelines-cicd/.github/workflows/pipeline-que-deseas-llamar.yml@main
+    secrets: inherit
+
 ```
 
 ---
@@ -104,6 +96,7 @@ Algunos workflows (especialmente el de Docker o Despliegue) requerirán que conf
 * `DOCKER_USERNAME`: Tu usuario de Docker Hub.
 * `DOCKER_PASSWORD`: Tu token de acceso o contraseña.
 * `GH_TOKEN`: (Opcional) Para publicar releases automáticamente.
+* `DISCORD_WEBHOOK_(DEV/PROD)`: Para notificar a un canal de Discord determinado dependiendo de la Pipeline llamada.
 
 ---
 
@@ -112,7 +105,7 @@ Algunos workflows (especialmente el de Docker o Despliegue) requerirán que conf
 ¿Tienes una mejora para los pipelines de Go?
 
 1. Haz un Fork.
-2. Crea una rama (`git checkout -b feature/mejora-linter`).
+2. Crea una rama (`git checkout -b feature/mejora`).
 3. Envía un Pull Request.
 
 ---
